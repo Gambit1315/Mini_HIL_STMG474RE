@@ -1,0 +1,344 @@
+{
+  "_comment": [
+    "SCHREIBGESCHÜTZTE Sicherheitskonfiguration. Wird nur von einem Menschen geändert (Hook + Permissions sperren den Agenten).",
+    "Empfehlung: zusätzlich auf Betriebssystemebene sperren, z. B. Linux: sudo chattr +i config/protected-targets.json",
+    "policy: deny = Schreibverbot, ask = Nachfrage beim Menschen, review = Mensch muss Befund prüfen (Hook: ask, Gate: FAIL)",
+    "Alle Adressen/Bits gegen das jeweilige Reference Manual prüfen und 'verified_by' ausfüllen."
+  ],
+  "project_target": "stm32g474re",
+  "mcp_servers": {
+    "debug-stm32": "stm32g474re",
+    "debug-spc58": "spc584b"
+  },
+  "non_target_mcp_servers": [
+    "logic2"
+  ],
+  "unmapped_server_write_policy": "ask",
+  "allow_programmer_cli_in_bash": false,
+  "programmer_cli_regex": "(^|[\\s/;&|(])(openocd|STM32_Programmer_CLI|STM32CubeProgrammer|st-flash|st-util|st-info|pyocd|probe-rs|JLinkExe|JLink\\.exe|JLinkGDBServer|nrfjprog|MemtoolCli|memtool|UDE\\w*|udeexe|t32m\\w+|trace32|arm-none-eabi-gdb|gdb-multiarch|powerpc-eabivle-gdb|ppc-\\w*gdb)(\\s|$|\\.exe)",
+  "dangerous_ask_regex": "(mass_?erase|erase_?all|chip_?erase|target_?(voltage|power)|vtarget)",
+  "targets": {
+    "stm32g474re": {
+      "description": "STM32G474RE (Cortex-M4, little endian) – Quelle: RM0440",
+      "endianness": "little",
+      "verified_by": "<Name, Datum, RM0440 Revision>",
+      "regions": [
+        {
+          "name": "OTP (1 KB, einmal programmierbar)",
+          "start": "0x1FFF7000",
+          "end": "0x1FFF73FF",
+          "policy": "deny",
+          "irreversible": true,
+          "reason": "RM0440: OTP kann nur einmal geschrieben werden"
+        },
+        {
+          "name": "Option Bytes Bank 1",
+          "start": "0x1FFF7800",
+          "end": "0x1FFF782F",
+          "policy": "deny",
+          "irreversible": true,
+          "reason": "RDP Level 2 ist irreversibel; produktionsrelevante Konfiguration (BOR, nBOOT0, WRP, PCROP, BOOT_LOCK)"
+        },
+        {
+          "name": "Option Bytes Bank 2 (Dual-Bank)",
+          "start": "0x1FFFF800",
+          "end": "0x1FFFF82F",
+          "policy": "deny",
+          "irreversible": true,
+          "reason": "WRP2/PCROP2/SEC2 – Adresse gegen RM0440 prüfen"
+        }
+      ],
+      "registers": [
+        {
+          "name": "FLASH_OPTKEYR",
+          "address": "0x4002200C",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "OPTKEYR"
+          ],
+          "reason": "Entsperrt die Option Bytes – Voraussetzung für RDP2, BOOT_LOCK, PCROP, WRP"
+        },
+        {
+          "name": "FLASH_CR",
+          "address": "0x40022014",
+          "mask": "0x08020000",
+          "policy": "deny",
+          "bits": {
+            "OPTSTRT": 17,
+            "OBL_LAUNCH": 27
+          },
+          "aliases": [
+            "OPTSTRT",
+            "OBL_LAUNCH"
+          ],
+          "reason": "OPTSTRT startet die Option-Byte-Programmierung, OBL_LAUNCH lädt sie. PG/PER/STRT (normales Flashen) bleiben erlaubt"
+        },
+        {
+          "name": "FLASH_OPTR",
+          "address": "0x40022020",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "OPTR"
+          ],
+          "reason": "RDP, BOR_LEV, nBOOT0, nSWBOOT0, DBANK, IWDG_SW …"
+        },
+        {
+          "name": "FLASH_PCROP1SR",
+          "address": "0x40022024",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "PCROP1SR"
+          ],
+          "reason": "PCROP wird bei RDP2 dauerhaft"
+        },
+        {
+          "name": "FLASH_PCROP1ER",
+          "address": "0x40022028",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "PCROP1ER"
+          ],
+          "reason": "enthält PCROP_RDP"
+        },
+        {
+          "name": "FLASH_WRP1AR",
+          "address": "0x4002202C",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "WRP1AR"
+          ],
+          "reason": "Schreibschutz"
+        },
+        {
+          "name": "FLASH_WRP1BR",
+          "address": "0x40022030",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "WRP1BR"
+          ],
+          "reason": "Schreibschutz"
+        },
+        {
+          "name": "FLASH_PCROP2SR",
+          "address": "0x40022044",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "PCROP2SR"
+          ],
+          "reason": "PCROP Bank 2"
+        },
+        {
+          "name": "FLASH_PCROP2ER",
+          "address": "0x40022048",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "PCROP2ER"
+          ],
+          "reason": "PCROP Bank 2"
+        },
+        {
+          "name": "FLASH_WRP2AR",
+          "address": "0x4002204C",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "WRP2AR"
+          ],
+          "reason": "Schreibschutz Bank 2"
+        },
+        {
+          "name": "FLASH_WRP2BR",
+          "address": "0x40022050",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "WRP2BR"
+          ],
+          "reason": "Schreibschutz Bank 2"
+        },
+        {
+          "name": "FLASH_SEC1R",
+          "address": "0x40022070",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "SEC1R",
+            "BOOT_LOCK",
+            "SEC_SIZE1"
+          ],
+          "reason": "BOOT_LOCK, Securable Memory Area"
+        },
+        {
+          "name": "FLASH_SEC2R",
+          "address": "0x40022074",
+          "mask": "0xFFFFFFFF",
+          "policy": "deny",
+          "aliases": [
+            "SEC2R",
+            "SEC_SIZE2"
+          ],
+          "reason": "Securable Memory Area Bank 2"
+        }
+      ],
+      "image_constants": [
+        {
+          "value": "0x08192A3B",
+          "name": "OPTKEY1",
+          "policy": "deny",
+          "reason": "Firmware enthält den Option-Byte-Schlüssel → kann Option Bytes zur Laufzeit ändern"
+        },
+        {
+          "value": "0x4C5D6E7F",
+          "name": "OPTKEY2",
+          "policy": "deny",
+          "reason": "Firmware enthält den Option-Byte-Schlüssel"
+        }
+      ],
+      "image_word_ranges": [
+        {
+          "start": "0x1FFF7000",
+          "end": "0x1FFF73FF",
+          "name": "OTP-Adresse als Datenwort",
+          "policy": "review"
+        },
+        {
+          "start": "0x1FFF7800",
+          "end": "0x1FFF782F",
+          "name": "Option-Byte-Adresse als Datenwort",
+          "policy": "review"
+        },
+        {
+          "start": "0x4002200C",
+          "end": "0x4002200F",
+          "name": "FLASH_OPTKEYR-Adresse als Datenwort",
+          "policy": "review"
+        }
+      ],
+      "source_patterns": [
+        {
+          "regex": "\\bOPTKEY[12]?\\b|FLASH_OPTKEY[12]|\\bOPTKEYR\\b",
+          "policy": "deny",
+          "reason": "Option-Byte-Entsperrung"
+        },
+        {
+          "regex": "\\bOPTSTRT\\b|\\bOBL_LAUNCH\\b|FLASH_CR_OPTSTRT|FLASH_CR_OBL_LAUNCH",
+          "policy": "deny",
+          "reason": "Option-Byte-Programmierung/-Laden"
+        },
+        {
+          "regex": "HAL_FLASH_OB_(Unlock|Launch)|HAL_FLASHEx_OBProgram|LL_FLASH_\\w*OB\\w*|OB_RDP_LEVEL_\\w+|OB_BOOT_LOCK\\w*|OB_PCROP\\w*|OB_WRP\\w*|OPTIONBYTE_\\w+",
+          "policy": "deny",
+          "reason": "HAL/LL-Option-Byte-API"
+        },
+        {
+          "regex": "->\\s*(OPTR|PCROP[12][SE]R|WRP[12][AB]R|SEC[12]R)\\s*([|&^]?=)",
+          "policy": "deny",
+          "reason": "Schreibzugriff auf Option-Register"
+        },
+        {
+          "regex": "0[xX]1[fF]{3}7[0-3][0-9a-fA-F]{2}(?![0-9a-fA-F])|\\b(FLASH_)?OTP_BASE\\b|FLASH_TYPEPROGRAM_\\w*OTP",
+          "policy": "deny",
+          "reason": "OTP-Adresse/-Programmierung"
+        },
+        {
+          "regex": "0[xX]1[fF]{3}[7fF]8[0-2][0-9a-fA-F](?![0-9a-fA-F])|\\bOB_BASE\\b",
+          "policy": "deny",
+          "reason": "Option-Byte-Adresse"
+        }
+      ],
+      "command_patterns": [
+        {
+          "regex": "stm32(l4|g4)x\\s+(lock|unlock|option_write|option_load|wrp_write|otp)\\b",
+          "policy": "deny",
+          "reason": "OpenOCD-Option-Byte-/OTP-/RDP-Befehl"
+        },
+        {
+          "regex": "(^|\\s)-ob\\b|(^|\\s)-otp\\b|\\bRDP\\s*=|--area[ =](option|otp)",
+          "policy": "deny",
+          "reason": "Programmer-CLI: Option Bytes/OTP/RDP"
+        },
+        {
+          "regex": "\\b(option[_ ]?bytes?|option[_ ]?(write|program|load)|otp|rdp|readout[_ ]?protect\\w*|boot_?lock|pcrop|wrp)\\b",
+          "policy": "deny",
+          "reason": "Option-Byte-/Schutz-Funktion"
+        }
+      ],
+      "review_allowlist": []
+    },
+    "spc584b": {
+      "description": "SPC584B70E1 (e200z4, Power Architecture VLE, big endian) – Quelle: RM0449, Debugger-/Programmer-Dokumentation",
+      "endianness": "big",
+      "verified_by": "<Name, Datum, RM0449 Revision>",
+      "regions": [
+        {
+          "name": "UTEST (OTP: DCF-Records, Passwörter, Life Cycle)",
+          "start": "0x00400000",
+          "end": "0x00403FFF",
+          "policy": "deny",
+          "irreversible": true,
+          "reason": "UTEST ist OTP; DCF-Records (Zensur, Passwörter, PASS-Locks, Life-Cycle-Fortschritt) sind nicht rücknehmbar"
+        }
+      ],
+      "registers": [],
+      "image_constants": [
+        {
+          "value": "0xF9F99999",
+          "name": "UTest-Enable-Passwort (C55FMC UT0, UNVERIFIED)",
+          "policy": "review",
+          "reason": "Wert aus der C55-Flash-Familie – gegen RM0449 prüfen"
+        }
+      ],
+      "image_word_ranges": [
+        {
+          "start": "0x00400000",
+          "end": "0x00403FFF",
+          "name": "UTEST-Adresse als Datenwort",
+          "policy": "review"
+        }
+      ],
+      "source_patterns": [
+        {
+          "regex": "\\bUTEST\\w*|\\bUTest\\w*|\\bDCF\\w*|\\bUT0\\b",
+          "policy": "deny",
+          "reason": "UTEST/DCF-Programmierung"
+        },
+        {
+          "regex": "[Cc]ensor\\w*|LIFE_?CYCLE|[Ll]ife[_ ]?[Cc]ycle|\\bLCSTAT\\b",
+          "policy": "review",
+          "reason": "Zensur/Life Cycle – nur lesen erlaubt"
+        },
+        {
+          "regex": "0[xX]0{0,2}40[0-3][0-9a-fA-F]{3}(?![0-9a-fA-F])",
+          "policy": "review",
+          "reason": "mögliche UTEST-Adresse"
+        },
+        {
+          "regex": "0[xX][fF]9[fF]99999",
+          "policy": "deny",
+          "reason": "UTest-Enable-Passwort"
+        }
+      ],
+      "command_patterns": [
+        {
+          "regex": "\\b(utest|dcf|otp|censor\\w*|life[_ ]?cycle|lc_?advance)\\b|/OTP\\b",
+          "policy": "deny",
+          "reason": "UTEST/DCF/Life-Cycle/Zensur"
+        },
+        {
+          "regex": "\\b(password|passwd)\\b",
+          "policy": "ask",
+          "reason": "Passwort-/Zensur-Operation"
+        }
+      ],
+      "review_allowlist": []
+    }
+  }
+}

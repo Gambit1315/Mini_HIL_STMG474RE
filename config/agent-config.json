@@ -1,0 +1,119 @@
+{
+  "_comment": "Zentrale Konfiguration für Skills, Hooks und Skripte. Pfade relativ zum Projektwurzelverzeichnis. Werte mit <…> anpassen.",
+  "project": {
+    "source_dirs": [
+      "app",
+      "services",
+      "drivers",
+      "hal",
+      "bsp"
+    ],
+    "test_dirs": [
+      "tests"
+    ],
+    "excluded_dirs": [
+      "third_party",
+      "build",
+      ".agent"
+    ],
+    "layer_allowed_includes": {
+      "app": [
+        "app",
+        "services",
+        "drivers",
+        "hal"
+      ],
+      "services": [
+        "services",
+        "hal"
+      ],
+      "drivers": [
+        "drivers",
+        "hal"
+      ],
+      "hal/port": [
+        "hal",
+        "hal/port",
+        "bsp"
+      ],
+      "hal": [
+        "hal"
+      ],
+      "bsp": [
+        "*"
+      ]
+    },
+    "vendor_include_regex": "^(stm32|nrf|esp_|core_cm|cmsis|fsl_|ti_|driverlib|em_|sam|pico/|hardware/)",
+    "vendor_include_allowed_dirs": [
+      "hal/port",
+      "bsp"
+    ],
+    "forbidden_symbols": [
+      "malloc",
+      "calloc",
+      "realloc",
+      "free",
+      "printf",
+      "sprintf",
+      "vsprintf",
+      "gets",
+      "strcpy",
+      "strcat",
+      "atoi",
+      "atol",
+      "setjmp",
+      "longjmp"
+    ],
+    "forbidden_symbols_exempt_dirs": [],
+    "requirements_file": "docs/requirements/REQUIREMENTS.md",
+    "verification_dir": "docs/verification"
+  },
+  "commands": {
+    "configure_target": "cmake --preset target",
+    "build_target": "cmake --build --preset target",
+    "configure_host": "cmake --preset host-test",
+    "build_host": "cmake --build --preset host-test",
+    "run_host_tests": "ctest --preset host-test --output-on-failure",
+    "coverage_gcovr_base": "gcovr --root . --filter 'app/' --filter 'services/' --filter 'drivers/' build/host-test",
+    "size": "arm-none-eabi-size build/target/firmware.elf",
+    "elf": "build/target/firmware.elf",
+    "compile_commands": [
+      "build/host-test/compile_commands.json",
+      "build/target/compile_commands.json"
+    ]
+  },
+  "gates": {
+    "line_coverage_min": 90,
+    "branch_coverage_min": 80,
+    "ccn_max": 10,
+    "function_length_max": 60,
+    "params_max": 5,
+    "flash_budget_bytes": 0,
+    "ram_budget_bytes": 0,
+    "allow_skip": [
+      "memory_budget"
+    ]
+  },
+  "budgets": {
+    "inner_per_increment": 6,
+    "hil_total": 8,
+    "hil_per_requirement": 4,
+    "review_rounds": 3,
+    "requirement_rounds": 3,
+    "hypotheses_per_symptom": 3,
+    "token_soft_limit": 0
+  },
+  "hardware": {
+    "_comment": "Debugger-Server und ihre Targets stehen in der schreibgeschützten config/protected-targets.json",
+    "logic_analyzer_mcp_servers": [
+      "logic2"
+    ],
+    "flash_tool_regex": "(flash|program|load|download|write_image)",
+    "capture_tool_regex": "(capture|acquire|record|measure|sample|trigger)",
+    "lock_ttl_seconds": 180
+  },
+  "stop_gate": {
+    "enabled": true,
+    "max_consecutive_blocks": 3
+  }
+}

@@ -1,0 +1,19 @@
+# Projektstil (bei Bestandsprojekten an den vorhandenen Stil anpassen)
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+ColumnLimit: 110
+BreakBeforeBraces: Allman
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+InsertBraces: true            # unterstützt MISRA 15.6 (clang-format >= 15)
+IndentCaseLabels: true
+PointerAlignment: Right
+AlignConsecutiveMacros: Consecutive
+AlignTrailingComments: true
+SortIncludes: Never           # Include-Reihenfolge ist im Standard festgelegt
+SpaceAfterCStyleCast: false
+ReflowComments: false

@@ -1,0 +1,42 @@
+# clang-tidy-Profil für Embedded-C. Ergänzt cppcheck/MISRA; Befunde nur in eigenen Quellen.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  cert-*,
+  clang-analyzer-*,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  misc-*,
+  -misc-include-cleaner,
+  -misc-unused-parameters,
+  performance-*,
+  portability-*,
+  readability-braces-around-statements,
+  readability-else-after-return,
+  readability-function-size,
+  readability-function-cognitive-complexity,
+  readability-identifier-naming,
+  readability-implicit-bool-conversion,
+  readability-isolate-declaration,
+  readability-magic-numbers,
+  readability-misleading-indentation,
+  readability-non-const-parameter,
+  readability-redundant-declaration,
+  readability-uppercase-literal-suffix
+WarningsAsErrors: '*'
+HeaderFilterRegex: '^(app|services|drivers|hal|bsp)/'
+CheckOptions:
+  - { key: readability-function-size.LineThreshold,              value: '60' }
+  - { key: readability-function-size.ParameterThreshold,         value: '5' }
+  - { key: readability-function-size.NestingThreshold,           value: '4' }
+  - { key: readability-function-cognitive-complexity.Threshold,  value: '15' }
+  - { key: readability-identifier-naming.FunctionCase,           value: lower_case }
+  - { key: readability-identifier-naming.VariableCase,           value: lower_case }
+  - { key: readability-identifier-naming.ParameterCase,          value: lower_case }
+  - { key: readability-identifier-naming.TypedefCase,            value: lower_case }
+  - { key: readability-identifier-naming.TypedefSuffix,          value: '_t' }
+  - { key: readability-identifier-naming.MacroDefinitionCase,    value: UPPER_CASE }
+  - { key: readability-identifier-naming.EnumConstantCase,       value: UPPER_CASE }
+  - { key: readability-identifier-naming.StaticVariablePrefix,   value: 's_' }
+  - { key: readability-magic-numbers.IgnoredIntegerValues,       value: '0;1;2' }
+  - { key: readability-implicit-bool-conversion.AllowPointerConditions, value: 'false' }

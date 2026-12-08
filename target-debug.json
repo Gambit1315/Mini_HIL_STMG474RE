@@ -1,0 +1,72 @@
+{
+  "_comment": [
+    "Konfiguration des MCP-Servers tools/target_debug (Windows-Pfade mit / schreiben).",
+    "Schreibgeschützt für den Agenten (writable_ranges ist sicherheitsrelevant). Werte mit <…> bzw. [PRÜFEN] anpassen.",
+    "Alternative STM32: ST-LINK_gdbserver aus STM32CubeCLT → \"openocd\": null, \"gdb_remote\": \"localhost:61234\", \"flash_method\": \"gdb-load\"."
+  ],
+  "targets": {
+    "stm32g474re": {
+      "backend": "openocd-gdb",
+      "arch": "cortex-m",
+      "endianness": "little",
+      "openocd": {
+        "exe": "C:/Tools/xpack-openocd/bin/openocd.exe",
+        "args": ["-f", "interface/stlink.cfg", "-f", "target/stm32g4x.cfg"],
+        "gdb_port": 3333,
+        "tcl_port": 6666,
+        "start_timeout_s": 20
+      },
+      "gdb": {
+        "exe": "C:/Tools/arm-gnu-toolchain/bin/arm-none-eabi-gdb.exe",
+        "init": ["set mem inaccessible-by-default off"],
+        "post_connect": [],
+        "connect_timeout_s": 30
+      },
+      "flash_method": "openocd-program",
+      "flash_timeout_s": 180,
+      "elf": "build/target/firmware.elf",
+      "svd": "C:/Tools/svd/STM32G474.svd",
+      "hw_breakpoints": true,
+      "default_registers": ["pc", "sp", "lr", "xpsr", "msp", "psp", "r0", "r1", "r2", "r3"],
+      "fault_registers": ["pc", "lr", "xpsr", "msp", "psp"],
+      "writable_ranges": [["0x20000000", "0x2001FFFF"], ["0x10000000", "0x10007FFF"]],
+      "serial": {"port": "COM5", "baud": 115200}
+    },
+    "spc584b": {
+      "backend": "openocd-gdb",
+      "arch": "e200z4",
+      "endianness": "big",
+      "openocd": {
+        "exe": "C:/SPC5Studio-6.0/openocd/bin/openocd.exe",
+        "args": ["-s", "C:/SPC5Studio-6.0/openocd/scripts", "-f", "board/spc584b_dis.cfg"],
+        "gdb_port": 3334,
+        "tcl_port": 6667,
+        "start_timeout_s": 30
+      },
+      "gdb": {
+        "exe": "<SPC5Studio/AutoDevKit-Toolchain>/bin/ppc-freevle-eabi-gdb.exe",
+        "init": ["set architecture powerpc:vle", "set remotetimeout 200"],
+        "post_connect": ["monitor gdb_breakpoint_override hard"],
+        "connect_timeout_s": 60
+      },
+      "flash_method": "openocd-program",
+      "flash_timeout_s": 300,
+      "elf": "build/target/firmware.elf",
+      "svd": "C:/SPC5Studio-6.0/openocd/svd/spc58/<SPC584Bx-Datei>.svd",
+      "hw_breakpoints": true,
+      "default_registers": ["pc", "lr", "msr", "cr", "ctr", "r1"],
+      "fault_registers": ["pc", "lr", "msr", "srr0", "srr1", "csrr0", "csrr1", "esr", "mcsr", "dear"],
+      "writable_ranges": [],
+      "_writable_ranges_hinweis": "[PRÜFEN] SRAM-Bereich aus RM0449 eintragen; leer = write_memory gesperrt",
+      "serial": {"port": "COM6", "baud": 115200},
+      "ude": {
+        "_hinweis": "Nur für backend=ude (experimentell). ProgID/Workspace-Zugriff laut UDE-Hilfe (Object Model) eintragen.",
+        "progid": null,
+        "workspace_attribute": "Workspace",
+        "open_workspace_method": null,
+        "workspace_file": null,
+        "pc_register": "PC"
+      }
+    }
+  }
+}

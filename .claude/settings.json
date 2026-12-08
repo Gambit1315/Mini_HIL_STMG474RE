@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "CLAUDE_CODE_FORK_SUBAGENT": "0",
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(python3 tools/metrics/workflow_state.py *)",
+      "Bash(python3 tools/metrics/token_report.py *)",
+      "Bash(python3 tools/trace/trace_check.py *)",
+      "Bash(python3 tools/trace/trace_check.py)",
+      "Bash(python3 tools/arch/arch_check.py *)",
+      "Bash(bash .claude/skills/verify/scripts/quality_gates.sh *)",
+      "Bash(bash .claude/skills/verify/scripts/quality_gates.sh)",
+      "Bash(cmake *)",
+      "Bash(ctest *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git rev-parse *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(sha256sum *)",
+      "Bash(arm-none-eabi-size *)",
+      "Bash(python3 tools/safety/protected_write_guard.py *)",
+      "mcp__debug-stm32",
+      "mcp__debug-spc58",
+      "mcp__logic2"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(rm -rf *)",
+      "Edit(config/protected-targets.json)",
+      "Write(config/protected-targets.json)",
+      "Edit(tools/safety/**)",
+      "Write(tools/safety/**)",
+      "Edit(.claude/hooks/**)",
+      "Write(.claude/hooks/**)",
+      "Edit(.claude/settings.json)",
+      "Write(.claude/settings.json)",
+      "Edit(.claude/settings.local.json)",
+      "Write(.claude/settings.local.json)",
+      "Edit(.claude/agents/**)",
+      "Write(.claude/agents/**)",
+      "Bash(openocd *)",
+      "Bash(STM32_Programmer_CLI *)",
+      "Bash(st-flash *)",
+      "Bash(pyocd *)",
+      "Bash(JLinkExe *)",
+      "Bash(probe-rs *)",
+      "Bash(MemtoolCli *)",
+      "Edit(config/target-debug.json)",
+      "Write(config/target-debug.json)",
+      "Edit(tools/target_debug/**)",
+      "Write(tools/target_debug/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/tools/metrics/workflow_state.py",
+              "summary",
+              "--brief",
+              "--quiet-if-none"
+            ]
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*|^Bash$|^PowerShell$|^Edit$|^Write$|^NotebookEdit$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_protected.py"
+            ],
+            "timeout": 30,
+            "onFailure": "block",
+            "statusMessage": "Schreibschutz-Prüfung"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_hardware.py"
+            ],
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/post_edit_check.py"
+            ],
+            "timeout": 120,
+            "statusMessage": "clang-format / clang-tidy"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*|^Bash$|^PowerShell$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/log_tool_event.py"
+            ],
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "mcp__.*|^Bash$|^PowerShell$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/log_tool_event.py"
+            ],
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/log_tool_event.py"
+            ],
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_hardware.py",
+              "--release"
+            ]
+          },
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/log_tool_event.py"
+            ],
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/stop_gate.py"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
