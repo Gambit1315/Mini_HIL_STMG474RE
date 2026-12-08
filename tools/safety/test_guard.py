@@ -10,6 +10,13 @@ import pathlib
 import subprocess
 import sys
 
+# Windows: Python schreibt in Pipes sonst im ANSI-Zeichensatz (cp1252) und stürzt bei Zeichen wie "→" ab.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 ROOT = pathlib.Path(os.environ.get("CLAUDE_PROJECT_DIR") or pathlib.Path(__file__).resolve().parents[2])
 H = str(ROOT / ".claude/hooks/guard_protected.py")
 D = ROOT / ".agent/guard-test"
@@ -89,21 +96,36 @@ CASES = [
  (S+"reset", {"mode": "halt"}, "allow", "Debug-Server-Tool reset"),
  (S+"read_peripheral", {"peripheral": "FLASH", "register": "OPTR"}, "allow", "OPTR lesen per SVD"),
  (S+"run_until", {"location": "main", "timeout_s": 5}, "allow", "run_until main"),
+ ("Write", {"file_path": "app/umlaut.c", "content": "/* Überprüfung für Ä Ö Ü ß – → ≥ Á */ void f(void){ }"}, "allow", "Sonderzeichen im Inhalt"),
+ ("Write", {"file_path": "app/umlaut_ob.c", "content": "/* Größe → */ void f(void){ (void)HAL_FLASH_OB_Unlock(); }"}, "deny", "Sonderzeichen + OB_Unlock"),
+ ("Edit", {"file_path": "D:\\anderes\\projekt\\main.c", "old_string": "a", "new_string": "b"}, "allow", "anderes Laufwerk"),
  ("Write", {"file_path": "app/led.c", "content": "void led(void){ }"}, "allow", "normal"),
  ("Write", {"file_path": ".claude/skills/board-knowledge/references/learned.md", "content": "x"}, "allow", "learned.md"),
 ]
 
 
 def main() -> int:
+    # Hooks unter Windows-Bedingungen ausführen: ANSI-Zeichensatz (cp1252) in Pipes, kein UTF-8-Modus.
+    # So fällt ein Zeichensatzfehler auch beim Test unter Linux auf.
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT), "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
     fails = 0
     for tool, ti, expect, note in CASES:
         d = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": ti}
-        r = subprocess.run([sys.executable, H], input=json.dumps(d), capture_output=True, text=True, cwd=ROOT,
-                           env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)})
-        dec = json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"] if r.stdout.strip() else "allow"
-        mark = "OK" if dec == expect else "XX"
-        fails += dec != expect
-        print(f"{mark} {dec:5} (soll {expect:5}) {note}")
+        r = subprocess.run([sys.executable, H], input=json.dumps(d, ensure_ascii=False).encode("utf-8"),
+                           capture_output=True, cwd=ROOT, env=env)
+        out, err = r.stdout.decode("utf-8", errors="replace"), r.stderr.decode("utf-8", errors="replace")
+        if r.returncode != 0 or "Traceback" in err:
+            dec = "ABSTURZ"
+        else:
+            try:
+                dec = json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else "allow"
+            except (ValueError, KeyError):
+                dec = "UNGÜLTIG"
+        ok = dec == expect
+        fails += not ok
+        print(f"{'OK' if ok else 'XX'} {dec:7} (soll {expect:5}) {note}")
+        if not ok and err.strip():
+            print("   " + err.strip().splitlines()[-1][:200])
     print(f"\n{len(CASES)} Fälle, {fails} Abweichungen")
     return 1 if fails else 0
 

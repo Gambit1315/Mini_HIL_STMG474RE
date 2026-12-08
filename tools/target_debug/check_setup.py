@@ -13,6 +13,13 @@ import shutil
 import subprocess
 import sys
 
+# Windows: Python schreibt in Pipes sonst im ANSI-Zeichensatz (cp1252) und stürzt bei Zeichen wie "→" ab.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 ROOT = pathlib.Path(os.environ.get("CLAUDE_PROJECT_DIR") or pathlib.Path(__file__).resolve().parents[2])
 rows = []
 
@@ -84,7 +91,7 @@ def main() -> int:
         w = shutil.which(tool)
         add("OK" if w else "WARN", f"Werkzeug {tool}", w or "fehlt (Gate wird SKIP)")
     try:
-        r = subprocess.run([sys.executable, str(ROOT / "tools/safety/test_guard.py")], capture_output=True, text=True,
+        r = subprocess.run([sys.executable, str(ROOT / "tools/safety/test_guard.py")], capture_output=True, text=True, encoding="utf-8", errors="replace",
                            env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)}, timeout=120)
         last = (r.stdout.strip().splitlines() or ["?"])[-1]
         add("OK" if r.returncode == 0 else "FEHLT", "Schreibsperre-Testsuite", last)

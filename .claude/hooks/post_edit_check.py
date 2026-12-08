@@ -33,7 +33,7 @@ def main() -> None:
     problems = []
     if shutil.which("clang-format"):
         r = subprocess.run(["clang-format", "--dry-run", "-Werror", "--style=file", str(path)],
-                           cwd=ROOT, capture_output=True, text=True)
+                           cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode != 0:
             problems.append(f"clang-format: Datei entspricht nicht .clang-format → `clang-format -i {rel}`")
 
@@ -52,7 +52,7 @@ def main() -> None:
                     continue
         if db_dir:
             r = subprocess.run(["clang-tidy", "-p", str(db_dir), "--quiet", str(path)],
-                               cwd=ROOT, capture_output=True, text=True, timeout=110)
+                               cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=110)
             hits = [l.replace(str(ROOT) + "/", "") for l in r.stdout.splitlines() if ": warning:" in l or ": error:" in l]
             if hits:
                 problems.append("clang-tidy:\n  " + "\n  ".join(hits[:15]))

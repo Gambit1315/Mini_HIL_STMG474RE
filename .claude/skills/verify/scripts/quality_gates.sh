@@ -8,6 +8,7 @@
 #   --baseline  vorhandene Befunde (clang-tidy, cppcheck, Komplexität) als Baseline speichern (Bestandsprojekte)
 # Exit: 0 = PASS, 1 = FAIL, 2 = INCOMPLETE (nicht erlaubte SKIPs)
 set -uo pipefail
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8   # Windows: Python sonst im ANSI-Zeichensatz
 
 ROOT="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
 cd "$ROOT" || exit 1

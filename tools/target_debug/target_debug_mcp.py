@@ -2,8 +2,8 @@
 """target-debug: MCP-Server zum Flashen, Resetten und Debuggen von STM32G474RE und SPC584B.
 
 Ein Server, pro Target einmal registriert (Name = Schlüssel in config/protected-targets.json → mcp_servers):
-  claude mcp add debug-stm32 -- python3 <projekt>/tools/target_debug/target_debug_mcp.py --target stm32g474re
-  claude mcp add debug-spc58 -- python3 <projekt>/tools/target_debug/target_debug_mcp.py --target spc584b
+  claude mcp add debug-stm32 -- python3 -X utf8 <projekt>/tools/target_debug/target_debug_mcp.py --target stm32g474re
+  claude mcp add debug-spc58 -- python3 -X utf8 <projekt>/tools/target_debug/target_debug_mcp.py --target spc584b
 
 Grundsätze: feste, typisierte Werkzeuge statt freier Debugger-Befehle; jede Aktion meldet einen überprüften
 Zustand zurück; Schreibsperre für gesperrte Register/Bereiche zusätzlich im Server (fail-closed);

@@ -24,7 +24,7 @@ Bewusst **nicht** vorhanden: freie Debugger-/Monitor-Befehle, Option Bytes, OTP,
 ## 1 Grundlagen (einmalig)
 1. **Python ≥ 3.11** von python.org mit „Add to PATH". Die Kit-Skripte rufen `python3` auf: im Python-Installationsordner
    `copy python.exe python3.exe` und unter *Einstellungen › Apps › Erweiterte App-Einstellungen › App-Ausführungsaliase*
-   die Einträge für `python`/`python3` ausschalten (sonst öffnet sich der Microsoft Store).
+   die Einträge für `python`/`python3` ausschalten – nur falls `python3 --version` den Microsoft Store öffnet statt eine Version auszugeben.
 2. **Git for Windows** (Git Bash) – für das Bash-Werkzeug von Claude Code und `quality_gates.sh`.
 3. `python3 -m pip install -r tools/target_debug/requirements.txt`
 4. Claude Code ≥ v2.1.295.
@@ -63,8 +63,8 @@ Breakpoints, `run_until`, SVD und `fault_report` melden „nicht umgesetzt".
 
 ## 4 Beim Claude Code registrieren (im Projektordner, absolute Pfade)
 ```powershell
-claude mcp add -s project debug-stm32 -- python3 C:/work/fw/tools/target_debug/target_debug_mcp.py --target stm32g474re --project C:/work/fw
-claude mcp add -s project debug-spc58 -- python3 C:/work/fw/tools/target_debug/target_debug_mcp.py --target spc584b --project C:/work/fw
+claude mcp add -s project debug-stm32 -- python3 -X utf8 C:/work/fw/tools/target_debug/target_debug_mcp.py --target stm32g474re --project C:/work/fw
+claude mcp add -s project debug-spc58 -- python3 -X utf8 C:/work/fw/tools/target_debug/target_debug_mcp.py --target spc584b --project C:/work/fw
 claude mcp add -s project --transport http logic2 http://127.0.0.1:10530
 ```
 Die Servernamen müssen zu `config/protected-targets.json → mcp_servers` und zu `.claude/agents/hil-verifier.md` passen.

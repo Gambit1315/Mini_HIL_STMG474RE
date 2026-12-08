@@ -12,7 +12,7 @@ import re
 import sys
 
 sys.path.insert(0, __import__("os").path.dirname(__file__))
-from _common import ROOT, config, decide, read_input  # noqa: E402
+from _common import ROOT, config, decide, fail_closed, read_input  # noqa: E402
 
 
 def rel_of(p: str) -> str:
@@ -58,4 +58,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    fail_closed(main)

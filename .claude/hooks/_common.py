@@ -5,14 +5,23 @@ import os
 import pathlib
 import sys
 
+# Windows: Python schreibt in Pipes sonst im ANSI-Zeichensatz (cp1252) und stürzt bei Zeichen wie "→" ab.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 ROOT = pathlib.Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
 AGENT = ROOT / ".agent"
 
 
 def read_input() -> dict:
+    """Hook-Eingabe von Claude Code (UTF-8-JSON) unabhängig vom Windows-Zeichensatz lesen."""
     try:
-        return json.load(sys.stdin)
-    except (json.JSONDecodeError, ValueError):
+        raw = sys.stdin.buffer.read()
+        return json.loads(raw.decode("utf-8", errors="replace")) if raw.strip() else {}
+    except (json.JSONDecodeError, ValueError, AttributeError):
         return {}
 
 
@@ -37,7 +46,7 @@ def log_event(kind: str, **data) -> None:
 def decide(event: str, decision: str, reason: str) -> None:
     """PreToolUse-Entscheidung (allow|deny|ask) als JSON ausgeben und beenden."""
     print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "permissionDecision": decision,
-                                             "permissionDecisionReason": reason}}, ensure_ascii=False))
+                                             "permissionDecisionReason": reason}}, ensure_ascii=True))
     sys.exit(0)
 
 
@@ -68,3 +77,18 @@ def server_of(tool: str):
     rest = tool[5:]
     server, _, name = rest.partition("__")
     return server, name
+
+
+def fail_closed(main, event: str = "PreToolUse") -> None:
+    """Führt main() aus; jeder unerwartete Fehler im Schutz-Hook wird zur Ablehnung statt zum stillen Durchlassen."""
+    try:
+        main()
+    except SystemExit:
+        raise
+    except BaseException as e:  # noqa: BLE001
+        try:
+            log_event("hook_crash", error=f"{type(e).__name__}: {e}")
+        except Exception:  # noqa: BLE001
+            pass
+        decide(event, "deny", f"Schutz-Hook interner Fehler ({type(e).__name__}: {e}) - fail-closed abgelehnt. "
+                              "Bitte melden; nicht umgehen.")

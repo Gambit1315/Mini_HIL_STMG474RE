@@ -12,6 +12,7 @@
 #   --permission-mode  Standard acceptEdits; MCP-Tools müssen in den permissions erlaubt sein
 # Ergebnisse: experiments/<zeit>_<label>/ (stream.jsonl, result.json, workflow_summary.json, tokens.json, agent_state/)
 set -euo pipefail
+export PYTHONUTF8=1 PYTHONIOENCODING=utf-8   # Windows: Python sonst im ANSI-Zeichensatz
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
 
 collect() {  # $1 Laufverzeichnis

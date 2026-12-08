@@ -42,7 +42,7 @@ def main() -> None:
               "Freigabe nötig → `… await --gate G1 --summary \"…\"`; "
               "Nutzer hat nur eine Zwischenfrage gestellt → `… pause --reason \"…\"`; "
               "alles belegt → `… done`.")
-    print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=False))
+    print(json.dumps({"decision": "block", "reason": reason}, ensure_ascii=True))
     sys.exit(0)
 
 

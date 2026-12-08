@@ -14,13 +14,20 @@ import re
 import subprocess
 import sys
 
+# Windows: Python schreibt in Pipes sonst im ANSI-Zeichensatz (cp1252) und stürzt bei Zeichen wie "→" ab.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 
 def project_root() -> pathlib.Path:
     env = os.environ.get("CLAUDE_PROJECT_DIR")
     if env:
         return pathlib.Path(env)
     try:
-        out = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True)
+        out = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
         return pathlib.Path(out.stdout.strip())
     except (subprocess.CalledProcessError, FileNotFoundError):
         return pathlib.Path.cwd()

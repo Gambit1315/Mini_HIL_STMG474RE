@@ -12,7 +12,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _common import ROOT, decide, log_event, protected_db, read_input, server_of  # noqa: E402
+from _common import ROOT, decide, fail_closed, log_event, protected_db, read_input, server_of  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "tools" / "safety"))
 try:
@@ -41,7 +41,10 @@ def rel(path: str) -> str:
     if os.sep == "/":
         path = path.replace("\\", "/")  # Windows-Schreibweise auch unter POSIX auswerten
     p = os.path.abspath(path if os.path.isabs(path) else os.path.join(ROOT, path))
-    r = os.path.relpath(p, ROOT)
+    try:
+        r = os.path.relpath(p, ROOT)
+    except ValueError:  # Windows: anderes Laufwerk → liegt sicher nicht im Projekt
+        return p.replace(os.sep, "/")
     return r.replace(os.sep, "/")
 
 
@@ -125,4 +128,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    fail_closed(main)

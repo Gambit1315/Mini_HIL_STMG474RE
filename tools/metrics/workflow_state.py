@@ -28,6 +28,13 @@ import re
 import subprocess
 import sys
 
+# Windows: Python schreibt in Pipes sonst im ANSI-Zeichensatz (cp1252) und stürzt bei Zeichen wie "→" ab.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 PHASES = {"P0": "Kontext", "P1": "Requirements", "P2": "Design", "P3": "Testdesign",
           "P4": "Implementierung", "P5": "Host-Verifikation", "P6": "HIL", "P7": "Review/Abschluss"}
 CATEGORIES = ["E-REQ", "E-ARCH", "E-STUCK", "E-HW", "E-SAFE", "E-INFO", "E-TOOL", "E-BUDGET", "E-DEV", "E-LIC"]
@@ -39,7 +46,7 @@ def project_root() -> pathlib.Path:
     if env:
         return pathlib.Path(env)
     try:
-        out = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True)
+        out = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
         return pathlib.Path(out.stdout.strip())
     except (subprocess.CalledProcessError, FileNotFoundError):
         return pathlib.Path.cwd()
@@ -86,7 +93,7 @@ def event(kind: str, **data) -> None:
 
 def git(*args) -> str:
     try:
-        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout.strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
         return ""
 
@@ -300,7 +307,7 @@ def done_problems(st: dict) -> list:
     if newer:
         probs.append(f"Dateien nach dem letzten Gate-Lauf geändert: {newer[:5]} – Gates erneut ausführen")
     tr = subprocess.run([sys.executable, str(ROOT / "tools/trace/trace_check.py"), "--require-hil"],
-                        cwd=ROOT, capture_output=True, text=True)
+                        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if tr.returncode != 0:
         probs.append("Traceability (inkl. HIL-Nachweis) unvollständig: " +
                      "; ".join(l for l in tr.stdout.splitlines() if l.startswith("ERROR"))[:600])

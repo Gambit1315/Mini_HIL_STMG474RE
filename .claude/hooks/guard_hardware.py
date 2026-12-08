@@ -9,7 +9,7 @@ import sys
 import time
 
 sys.path.insert(0, __import__("os").path.dirname(__file__))
-from _common import AGENT, decide, hw_servers, log_event, read_input, server_of  # noqa: E402
+from _common import AGENT, decide, fail_closed, hw_servers, log_event, read_input, server_of  # noqa: E402
 
 LOCK = AGENT / "hw.lock"
 
@@ -61,4 +61,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    fail_closed(main)
