@@ -66,3 +66,6 @@ Build-, Test- und Coverage-Befehle: `config/agent-config.json` → `commands`.
 - Nebenläufigkeit: `<Superloop + Interrupts | FreeRTOS …>`
 - MCP-Server: Debugger `debug-stm32` / `debug-spc58` (Namen anpassen, Zuordnung in `config/protected-targets.json → mcp_servers`), Logic Analyzer Saleae Logic 2 `logic2` (Tools `mcp__logic2__*`).
 - Bei bestehenden Projekten haben vorhandene Konventionen für Formatierung und Benennung Vorrang (Konsistenz). §3 Nr. 2–6 und §4 gelten immer.
+- Temporäre Dateien und Probe-Programme nur unter build/tmp/ im Projekt anlegen, nie unter /tmp oder außerhalb des Projekts (Lesezugriffe sind auf das Projekt beschränkt).
+- Dateien im Projekt mit den Werkzeugen Read, Grep und Glob lesen und durchsuchen, nicht mit cat, sed, grep, head oder tail in Bash. Bash-Befehle einfach halten (kein cd davor, keine Klammergruppen), damit sie ohne Rückfrage geprüft werden können.
+- Dateien nur mit Edit/Write ändern und mit Read/Grep/Glob lesen – nicht per python, sed, cat, printf oder grep in Bash (sonst laufen die Prüf-Hooks nicht). Bash-Befehle einfach halten (kein cd davor, keine Klammergruppen).

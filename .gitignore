@@ -3,3 +3,7 @@
 embedded-agent-kit.zip
 .venv/
 .kit-backup/
+build/
+.agent/events.jsonl
+.agent/state.json
+docs/requirements/REQUIREMENTS.md
